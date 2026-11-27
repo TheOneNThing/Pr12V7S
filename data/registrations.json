@@ -1,0 +1,39 @@
+[
+  {
+    "id": "r9a8b7c6-1111-4000-9000-000000000001",
+    "eventId": "e1a2b3c4-1111-4000-8000-000000000001",
+    "participantName": "Олена Коваль",
+    "participantEmail": "olena.koval@example.com",
+    "ticketsCount": 2,
+    "isConfirmed": true,
+    "tags": [
+      "vip",
+      "early-bird"
+    ],
+    "createdAt": "2026-11-10T08:45:00.000Z"
+  },
+  {
+    "id": "r9a8b7c6-2222-4000-9000-000000000002",
+    "eventId": "e1a2b3c4-1111-4000-8000-000000000001",
+    "participantName": "Іван Шевчук",
+    "participantEmail": "ivan.shevchuk@example.com",
+    "ticketsCount": 1,
+    "isConfirmed": true,
+    "tags": [
+      "speaker"
+    ],
+    "createdAt": "2026-11-11T11:20:00.000Z"
+  },
+  {
+    "id": "r9a8b7c6-3333-4000-9000-000000000003",
+    "eventId": "e1a2b3c4-2222-4000-8000-000000000002",
+    "participantName": "Марія Бондар",
+    "participantEmail": "maria.bondar@example.com",
+    "ticketsCount": 1,
+    "isConfirmed": false,
+    "tags": [
+      "student"
+    ],
+    "createdAt": "2026-11-12T15:05:00.000Z"
+  }
+]

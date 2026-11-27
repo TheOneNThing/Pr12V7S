@@ -1,0 +1,4 @@
+node_modules/
+data/race-test.json
+*.tmp
+.env

@@ -1,0 +1,14 @@
+{
+  "name": "json-persistence-events",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "demo": "node src/demo.js",
+    "race": "node experiments/race.js",
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
