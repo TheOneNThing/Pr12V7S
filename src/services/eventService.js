@@ -20,7 +20,10 @@ export const eventService = {
     if (!event) {
       throw new AppError(404, `Подію з id "${eventId}" не знайдено`);
     }
-    const registrations = await registrationRepository.readAll();
-    return registrations.filter((reg) => reg.eventId === eventId);
+    return registrationRepository.findByEventId(eventId);
+  },
+
+  getStats() {
+    return eventRepository.countByStatus();
   },
 };

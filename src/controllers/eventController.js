@@ -5,6 +5,11 @@ export async function getEvents(req, res) {
   res.status(200).json({ data: events });
 }
 
+export async function getEventStats(req, res) {
+  const stats = await eventService.getStats();
+  res.status(200).json({ data: stats });
+}
+
 export async function getEventById(req, res) {
   const event = await eventService.getById(req.params.id);
   res.status(200).json({ data: event });
