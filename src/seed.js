@@ -1,34 +1,19 @@
 import mongoose from "mongoose";
+import { config } from "./config/index.js";
 import { connectDB } from "./config/db.js";
+import { User } from "./models/User.js";
 import { Event } from "./models/Event.js";
 import { Registration } from "./models/Registration.js";
+import { hashPassword } from "./utils/password.js";
 
-const eventsSeed = [
-  {
-    title: "Backend & Node.js Meetup",
-    capacity: 120,
-    isOnline: false,
-    status: "planned",
-    tags: ["nodejs", "backend", "api"],
-    eventDate: new Date("2026-12-15T18:00:00.000Z"),
-  },
-  {
-    title: "MongoDB Indexing Workshop",
-    capacity: 60,
-    isOnline: true,
-    status: "ongoing",
-    tags: ["mongodb", "indexes", "performance"],
-    eventDate: new Date("2026-12-20T16:00:00.000Z"),
-  },
-  {
-    title: "System Design Architecture Day",
-    capacity: 80,
-    isOnline: false,
-    status: "completed",
-    tags: ["architecture", "scalability"],
-    eventDate: new Date("2026-10-12T17:00:00.000Z"),
-  },
-];
+const hasForce = process.argv.includes("--force");
+const seedPassword =
+  process.env.SEED_PASSWORD || (config.isProduction ? "" : "Password123");
+
+if (config.isProduction && (!hasForce || !seedPassword)) {
+  console.error("Для запуску seed у production вкажіть SEED_PASSWORD та прапорець --force");
+  process.exit(1);
+}
 
 async function seed() {
   try {
@@ -36,79 +21,88 @@ async function seed() {
 
     await Registration.deleteMany({});
     await Event.deleteMany({});
+    await User.deleteMany({});
 
-    const createdEvents = await Event.insertMany(eventsSeed);
-    const [firstEvent, secondEvent, thirdEvent] = createdEvents;
+    const passwordHash = await hashPassword(seedPassword);
 
-    const registrationsSeed = [
+    const [adminUser, attendeeUser] = await User.insertMany([
       {
-        eventId: firstEvent._id,
-        participantName: "Олександр Коваленко",
-        participantEmail: "oleksandr.kovalenko@example.com",
+        name: "Олена Коваль",
+        email: "olena@example.com",
+        passwordHash,
+        role: "admin",
+      },
+      {
+        name: "Іван Шевчук",
+        email: "ivan@example.com",
+        passwordHash,
+        role: "user",
+      },
+    ]);
+
+    const [ev1, ev2, ev3] = await Event.insertMany([
+      {
+        title: "Backend & Node.js Meetup",
+        capacity: 120,
+        isOnline: false,
+        status: "planned",
+        tags: ["nodejs", "backend", "api"],
+        eventDate: new Date("2026-12-15T18:00:00.000Z"),
+        ownerId: adminUser._id,
+      },
+      {
+        title: "MongoDB Indexing Workshop",
+        capacity: 60,
+        isOnline: true,
+        status: "ongoing",
+        tags: ["mongodb", "indexes", "performance"],
+        eventDate: new Date("2026-12-20T16:00:00.000Z"),
+        ownerId: adminUser._id,
+      },
+      {
+        title: "System Design Architecture Day",
+        capacity: 80,
+        isOnline: false,
+        status: "completed",
+        tags: ["architecture", "scalability"],
+        eventDate: new Date("2026-10-12T17:00:00.000Z"),
+        ownerId: attendeeUser._id,
+      },
+    ]);
+
+    await Registration.insertMany([
+      {
+        eventId: ev1._id,
+        userId: attendeeUser._id,
+        participantName: "Іван Шевчук",
+        participantEmail: "ivan@example.com",
+        ticketsCount: 2,
         status: "confirmed",
         ticketCode: "REG-1001",
       },
       {
-        eventId: firstEvent._id,
-        participantName: "Ірина Мельник",
-        participantEmail: "iryna.melnyk@example.com",
-        status: "confirmed",
-        ticketCode: "REG-1002",
-      },
-      {
-        eventId: firstEvent._id,
-        participantName: "Дмитро Шевченко",
-        participantEmail: "dmytro.shevchenko@example.com",
+        eventId: ev2._id,
+        userId: attendeeUser._id,
+        participantName: "Іван Шевчук",
+        participantEmail: "ivan@example.com",
+        ticketsCount: 1,
         status: "pending",
-        ticketCode: "REG-1003",
-      },
-      {
-        eventId: secondEvent._id,
-        participantName: "Марія Бондаренко",
-        participantEmail: "mariia.bondarenko@example.com",
-        status: "confirmed",
         ticketCode: "REG-2001",
       },
       {
-        eventId: secondEvent._id,
-        participantName: "Артем Ткаченко",
-        participantEmail: "artem.tkachenko@example.com",
+        eventId: ev3._id,
+        userId: adminUser._id,
+        participantName: "Олена Коваль",
+        participantEmail: "olena@example.com",
+        ticketsCount: 1,
         status: "confirmed",
-        ticketCode: "REG-2002",
-      },
-      {
-        eventId: secondEvent._id,
-        participantName: "Софія Кравченко",
-        participantEmail: "sofiia.kravchenko@example.com",
-        status: "cancelled",
-        ticketCode: "REG-2003",
-      },
-      {
-        eventId: thirdEvent._id,
-        participantName: "Максим Поліщук",
-        participantEmail: "maksym.polishchuk@example.com",
-        status: "pending",
         ticketCode: "REG-3001",
       },
-      {
-        eventId: thirdEvent._id,
-        participantName: "Катерина Савченко",
-        participantEmail: "kateryna.savchenko@example.com",
-        status: "confirmed",
-        ticketCode: "REG-3002",
-      },
-    ];
+    ]);
 
-    const createdRegistrations = await Registration.insertMany(registrationsSeed);
-
-    console.log(
-      `Засів завершено: додано ${createdEvents.length} подій і ${createdRegistrations.length} реєстрацій.`
-    );
+    console.log("Засів завершено успішно.");
   } catch (err) {
-    console.error("Помилка під час виконання seed:", err);
-    if (err?.errors) {
-      console.error("Деталі валідації:", err.errors);
-    }
+    console.error("Помилка seed:", err);
     process.exitCode = 1;
   } finally {
     await mongoose.connection.close();

@@ -1,0 +1,1 @@
+export const REGISTRATION_STATUSES = ["pending", "confirmed", "cancelled"];

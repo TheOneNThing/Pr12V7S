@@ -1,45 +1,27 @@
 import mongoose from "mongoose";
-import { jsonOptions } from "./jsonOptions.js";
+import { EVENT_STATUSES } from "../constants/event.js";
+
+const jsonOptions = {
+  virtuals: true,
+  versionKey: false,
+  transform(_doc, ret) {
+    ret.id = ret._id.toString();
+    delete ret._id;
+    return ret;
+  },
+};
 
 const eventSchema = new mongoose.Schema(
   {
-    title: {
-      type: String,
-      required: true,
-      trim: true,
-      unique: true,
-      minlength: 3,
-      maxlength: 140,
-    },
-    capacity: {
-      type: Number,
-      required: true,
-      min: 1,
-    },
-    isOnline: {
-      type: Boolean,
-      default: false,
-    },
-    status: {
-      type: String,
-      enum: ["planned", "ongoing", "completed"],
-      default: "planned",
-    },
-    tags: {
-      type: [String],
-      default: [],
-    },
-    eventDate: {
-      type: Date,
-      required: true,
-    },
+    title: { type: String, required: true, trim: true, minlength: 3, maxlength: 120 },
+    capacity: { type: Number, required: true, min: 1 },
+    isOnline: { type: Boolean, default: false },
+    status: { type: String, enum: EVENT_STATUSES, default: "planned" },
+    tags: { type: [String], default: [] },
+    eventDate: { type: Date, required: true },
+    ownerId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   },
-  { timestamps: true, toJSON: jsonOptions }
+  { timestamps: true, toJSON: jsonOptions, toObject: jsonOptions }
 );
-
-eventSchema.virtual("isUpcoming").get(function () {
-  if (!this.eventDate || this.status === "completed") return false;
-  return this.eventDate > new Date();
-});
 
 export const Event = mongoose.model("Event", eventSchema);

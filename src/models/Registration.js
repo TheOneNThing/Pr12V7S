@@ -1,51 +1,27 @@
 import mongoose from "mongoose";
-import { jsonOptions } from "./jsonOptions.js";
-import "./Event.js";
+import { REGISTRATION_STATUSES } from "../constants/registration.js";
+
+const jsonOptions = {
+  virtuals: true,
+  versionKey: false,
+  transform(_doc, ret) {
+    ret.id = ret._id.toString();
+    delete ret._id;
+    return ret;
+  },
+};
 
 const registrationSchema = new mongoose.Schema(
   {
-    eventId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Event",
-      required: true,
-    },
-    participantName: {
-      type: String,
-      required: true,
-      trim: true,
-      minlength: 2,
-      maxlength: 100,
-    },
-    participantEmail: {
-      type: String,
-      required: true,
-      lowercase: true,
-      trim: true,
-    },
-    ticketsCount: {
-      type: Number,
-      required: true,
-      min: 1,
-      max: 20,
-      default: 1,
-    },
-    status: {
-      type: String,
-      enum: ["pending", "confirmed", "cancelled"],
-      default: "pending",
-    },
-    tags: {
-      type: [String],
-      default: [],
-    },
+    eventId: { type: mongoose.Schema.Types.ObjectId, ref: "Event", required: true },
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    participantName: { type: String, required: true, trim: true, minlength: 2, maxlength: 120 },
+    participantEmail: { type: String, required: true, trim: true, lowercase: true },
+    ticketsCount: { type: Number, required: true, min: 1, max: 10, default: 1 },
+    status: { type: String, enum: REGISTRATION_STATUSES, default: "pending" },
+    ticketCode: { type: String, trim: true, default: null },
   },
-  { timestamps: true, toJSON: jsonOptions }
+  { timestamps: true, toJSON: jsonOptions, toObject: jsonOptions }
 );
-
-registrationSchema.index({ eventId: 1, status: 1 });
-
-registrationSchema.virtual("isActive").get(function () {
-  return this.status !== "cancelled";
-});
 
 export const Registration = mongoose.model("Registration", registrationSchema);
