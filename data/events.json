@@ -48,5 +48,17 @@
     ],
     "eventDate": "2026-12-25T18:00:00.000Z",
     "createdAt": "2026-11-19T14:05:48.876Z"
+  },
+  {
+    "id": "49daa171-c6b3-4e40-b772-38d61c6fdca3",
+    "title": "Мітап із кібербезпеки",
+    "capacity": 80,
+    "isOnline": true,
+    "tags": [
+      "security",
+      "meetup"
+    ],
+    "eventDate": "2026-12-25T18:00:00.000Z",
+    "createdAt": "2026-12-10T15:41:50.117Z"
   }
 ]

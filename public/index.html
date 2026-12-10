@@ -4,61 +4,76 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Організація подій</title>
+    <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <main>
-      <h1>Організація подій</h1>
-      <div id="message" class="hidden" role="alert"></div>
+    <main class="container">
+      <div class="page-header">
+        <h1>Організація подій</h1>
+        <p class="subtitle">Керування подіями, фільтрація та реєстрації учасників</p>
+      </div>
 
-      <section id="auth-section">
-        <h2>Вхід</h2>
-        <form id="login-form">
-          <label>
-            Email
-            <input type="email" name="email" required />
+      <div id="message" class="alert hidden" role="alert"></div>
+
+      <section id="auth-section" class="card auth-card">
+        <h2>Вхід до системи</h2>
+        <form id="login-form" class="form-grid">
+          <label class="field">
+            <span>Email</span>
+            <input type="email" name="email" placeholder="name@example.com" required />
           </label>
-          <label>
-            Пароль
-            <input type="password" name="password" required />
+          <label class="field">
+            <span>Пароль</span>
+            <input type="password" name="password" placeholder="••••••••" required />
           </label>
-          <button type="submit">Увійти</button>
+          <button type="submit" class="btn btn-primary">Увійти</button>
         </form>
       </section>
 
-      <section id="app-section" class="hidden">
-        <header>
-          <span id="user-info"></span>
-          <label id="admin-scope-wrap" class="hidden">
-            Показ:
-            <select id="admin-scope">
-              <option value="all">Усі</option>
-              <option value="mine">Мої</option>
-            </select>
-          </label>
-          <button id="logout-btn" type="button">Вийти</button>
+      <section id="app-section" class="card hidden">
+        <header class="toolbar">
+          <div class="user-meta">
+            <span id="user-info" class="user-badge"></span>
+            <label id="admin-scope-wrap" class="inline-field hidden">
+              <span>Показ:</span>
+              <select id="admin-scope" class="select">
+                <option value="all">Усі</option>
+                <option value="mine">Мої</option>
+              </select>
+            </label>
+          </div>
+          <button id="logout-btn" type="button" class="btn btn-secondary">Вийти</button>
         </header>
 
-        <form id="create-task-form">
-          <input type="text" name="title" placeholder="Назва події" required />
-          <button type="submit">Додати</button>
-        </form>
+        <div class="controls-bar">
+          <form id="create-task-form" class="create-form">
+            <input
+              type="text"
+              name="title"
+              class="input"
+              placeholder="Назва події"
+              required
+            />
+            <button type="submit" class="btn btn-primary">Додати</button>
+          </form>
 
-        <label>
-          Статус:
-          <select id="status-filter">
-            <option value="">Усі</option>
-            <option value="planned">planned</option>
-            <option value="ongoing">ongoing</option>
-            <option value="completed">completed</option>
-          </select>
-        </label>
+          <label class="inline-field">
+            <span>Статус:</span>
+            <select id="status-filter" class="select">
+              <option value="">Усі</option>
+              <option value="planned">planned</option>
+              <option value="ongoing">ongoing</option>
+              <option value="completed">completed</option>
+            </select>
+          </label>
+        </div>
 
-        <ul id="tasks-list"></ul>
+        <ul id="tasks-list" class="event-list"></ul>
 
-        <div>
-          <button id="prev-page" type="button">Назад</button>
-          <span id="page-info"></span>
-          <button id="next-page" type="button">Далі</button>
+        <div class="pagination">
+          <button id="prev-page" type="button" class="btn btn-secondary">Назад</button>
+          <span id="page-info" class="page-info"></span>
+          <button id="next-page" type="button" class="btn btn-secondary">Далі</button>
         </div>
       </section>
     </main>

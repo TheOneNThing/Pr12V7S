@@ -176,22 +176,49 @@ function renderTasks(tasks) {
     titleEl.textContent = task.title ?? "";
 
     const select = document.createElement("select");
+    const initialStatus = task.status ?? "planned";
     for (const st of ["planned", "ongoing", "completed"]) {
       const opt = document.createElement("option");
       opt.value = st;
       opt.textContent = st;
-      opt.selected = task.status === st;
+      opt.selected = initialStatus === st;
       select.appendChild(opt);
     }
-    select.addEventListener("change", () => {
-      act(() => changeStatus(task.id, select.value));
-    });
 
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.textContent = "Видалити";
-    delBtn.addEventListener("click", () => {
-      act(() => removeTask(task.id));
+
+    select.addEventListener("change", async () => {
+      const prevStatus = select.dataset.currentStatus ?? initialStatus;
+      const nextStatus = select.value;
+      select.disabled = true;
+      delBtn.disabled = true;
+      setMessage("");
+
+      try {
+        await changeStatus(task.id, nextStatus);
+        select.dataset.currentStatus = nextStatus;
+        await loadTasks();
+      } catch (err) {
+        select.value = prevStatus;
+        setMessage(err?.message || "Помилка виконання операції", "error");
+      } finally {
+        select.disabled = false;
+        delBtn.disabled = false;
+      }
+    });
+    select.dataset.currentStatus = initialStatus;
+
+    delBtn.addEventListener("click", async () => {
+      select.disabled = true;
+      delBtn.disabled = true;
+      try {
+        await act(() => removeTask(task.id));
+      } finally {
+        select.disabled = false;
+        delBtn.disabled = false;
+      }
     });
 
     li.append(titleEl, select, delBtn);
