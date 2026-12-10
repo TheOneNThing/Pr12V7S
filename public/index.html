@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Організація подій</title>
+  </head>
+  <body>
+    <main>
+      <h1>Організація подій</h1>
+      <div id="message" class="hidden" role="alert"></div>
+
+      <section id="auth-section">
+        <h2>Вхід</h2>
+        <form id="login-form">
+          <label>
+            Email
+            <input type="email" name="email" required />
+          </label>
+          <label>
+            Пароль
+            <input type="password" name="password" required />
+          </label>
+          <button type="submit">Увійти</button>
+        </form>
+      </section>
+
+      <section id="app-section" class="hidden">
+        <header>
+          <span id="user-info"></span>
+          <label id="admin-scope-wrap" class="hidden">
+            Показ:
+            <select id="admin-scope">
+              <option value="all">Усі</option>
+              <option value="mine">Мої</option>
+            </select>
+          </label>
+          <button id="logout-btn" type="button">Вийти</button>
+        </header>
+
+        <form id="create-task-form">
+          <input type="text" name="title" placeholder="Назва події" required />
+          <button type="submit">Додати</button>
+        </form>
+
+        <label>
+          Статус:
+          <select id="status-filter">
+            <option value="">Усі</option>
+            <option value="planned">planned</option>
+            <option value="ongoing">ongoing</option>
+            <option value="completed">completed</option>
+          </select>
+        </label>
+
+        <ul id="tasks-list"></ul>
+
+        <div>
+          <button id="prev-page" type="button">Назад</button>
+          <span id="page-info"></span>
+          <button id="next-page" type="button">Далі</button>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

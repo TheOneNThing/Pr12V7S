@@ -1,0 +1,793 @@
+openapi: 3.0.3
+info:
+  title: Організація подій — REST API
+  version: 1.0.0
+  description: API керування подіями та реєстраціями учасників (Варіант 12).
+servers:
+  - url: /api
+    description: Поточний сервер
+tags:
+  - name: Auth
+    description: Автентифікація та поточний користувач
+  - name: Events
+    description: Керування подіями
+  - name: Registrations
+    description: Керування реєстраціями учасників
+security:
+  - bearerAuth: []
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Реєстрація нового користувача
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Користувача зареєстровано
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AuthResult"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Вхід за email і паролем
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Вхід виконано
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AuthResult"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Поточний автентифікований користувач
+      responses:
+        "200":
+          description: Профіль користувача
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [user]
+                    properties:
+                      user:
+                        $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /events:
+    get:
+      tags: [Events]
+      summary: Список подій
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Sort"
+        - $ref: "#/components/parameters/EventStatusFilter"
+        - $ref: "#/components/parameters/OwnerFilter"
+        - $ref: "#/components/parameters/Search"
+      responses:
+        "200":
+          description: Список подій із метаданими пагінації
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Event"
+                  meta:
+                    $ref: "#/components/schemas/Meta"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Events]
+      summary: Створити подію (лише admin)
+      description: Доступно лише користувачам із роллю admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventInput"
+            examples:
+              simple:
+                summary: Створити подію
+                value:
+                  title: Створити подію
+                  capacity: 50
+                  isOnline: false
+                  eventDate: "2026-12-20T18:00:00.000Z"
+              withDeadline:
+                summary: Підтвердити площадку до дати
+                value:
+                  title: Підтвердити площадку до дати
+                  capacity: 100
+                  status: planned
+                  tags: [venue, confirmation]
+                  eventDate: "2026-12-18T12:00:00.000Z"
+      responses:
+        "201":
+          description: Подію створено
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Event"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /events/stats:
+    get:
+      tags: [Events]
+      summary: Статистика подій за статусами (лише admin)
+      description: Доступно лише користувачам із роллю admin.
+      responses:
+        "200":
+          description: Кількість подій за кожним статусом
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/EventStatItem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /events/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    get:
+      tags: [Events]
+      summary: Одна подія за id
+      responses:
+        "200":
+          description: Дані події
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Event"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Events]
+      summary: Повна заміна події (лише admin)
+      description: Пропущені необов'язкові поля скидаються до значень за замовчуванням.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventInput"
+      responses:
+        "200":
+          description: Подію оновлено
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Event"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Events]
+      summary: Часткова зміна події (лише admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventPatch"
+            example:
+              status: ongoing
+      responses:
+        "200":
+          description: Подію змінено
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Event"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Events]
+      summary: Видалити подію (лише admin)
+      responses:
+        "204":
+          description: Подію видалено
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /events/{id}/registrations:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    get:
+      tags: [Registrations]
+      summary: Реєстрації конкретної події
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Sort"
+        - $ref: "#/components/parameters/RegistrationStatusFilter"
+        - $ref: "#/components/parameters/Search"
+      responses:
+        "200":
+          description: Список реєстрацій події
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Registration"
+                  meta:
+                    $ref: "#/components/schemas/Meta"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /registrations:
+    get:
+      tags: [Registrations]
+      summary: Список реєстрацій
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Sort"
+        - $ref: "#/components/parameters/RegistrationStatusFilter"
+        - $ref: "#/components/parameters/Search"
+      responses:
+        "200":
+          description: Список реєстрацій із пагінацією
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Registration"
+                  meta:
+                    $ref: "#/components/schemas/Meta"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Registrations]
+      summary: Створити реєстрацію
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationInput"
+      responses:
+        "201":
+          description: Реєстрацію створено
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Registration"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /registrations/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    get:
+      tags: [Registrations]
+      summary: Одна реєстрація за id
+      responses:
+        "200":
+          description: Дані реєстрації
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Registration"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Registrations]
+      summary: Повна заміна реєстрації
+      description: Пропущені необов'язкові поля скидаються до значень за замовчуванням.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationInput"
+      responses:
+        "200":
+          description: Реєстрацію оновлено
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Registration"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Registrations]
+      summary: Часткова зміна реєстрації
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationPatch"
+            example:
+              status: confirmed
+      responses:
+        "200":
+          description: Реєстрацію змінено
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Registration"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Registrations]
+      summary: Видалити реєстрацію
+      responses:
+        "204":
+          description: Реєстрацію видалено
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 10
+    Sort:
+      name: sort
+      in: query
+      schema:
+        type: string
+        default: -createdAt
+    EventStatusFilter:
+      name: status
+      in: query
+      schema:
+        $ref: "#/components/schemas/EventStatus"
+    RegistrationStatusFilter:
+      name: status
+      in: query
+      schema:
+        $ref: "#/components/schemas/RegistrationStatus"
+    OwnerFilter:
+      name: owner
+      in: query
+      schema:
+        type: string
+    Search:
+      name: search
+      in: query
+      schema:
+        type: string
+  responses:
+    ValidationFailed:
+      description: Помилка валідації даних
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: Потрібна автентифікація
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Недостатньо прав
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Ресурс не знайдено
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Конфлікт стану або даних
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    EventStatus:
+      type: string
+      enum: [planned, ongoing, completed]
+    RegistrationStatus:
+      type: string
+      enum: [pending, confirmed, cancelled]
+    User:
+      type: object
+      required: [id, name, email, role]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [user, admin]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    RegisterInput:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    AuthResult:
+      type: object
+      required: [user, token]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+    EventInput:
+      type: object
+      required: [title, capacity, eventDate]
+      properties:
+        title:
+          type: string
+        capacity:
+          type: integer
+          minimum: 1
+        isOnline:
+          type: boolean
+        status:
+          $ref: "#/components/schemas/EventStatus"
+        tags:
+          type: array
+          items:
+            type: string
+        eventDate:
+          type: string
+          format: date-time
+    EventPatch:
+      type: object
+      properties:
+        title:
+          type: string
+        capacity:
+          type: integer
+          minimum: 1
+        isOnline:
+          type: boolean
+        status:
+          $ref: "#/components/schemas/EventStatus"
+        tags:
+          type: array
+          items:
+            type: string
+        eventDate:
+          type: string
+          format: date-time
+    Event:
+      type: object
+      required: [id, title, capacity, status, eventDate]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        capacity:
+          type: integer
+        isOnline:
+          type: boolean
+        status:
+          $ref: "#/components/schemas/EventStatus"
+        tags:
+          type: array
+          items:
+            type: string
+        eventDate:
+          type: string
+          format: date-time
+        ownerId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    EventStatItem:
+      type: object
+      required: [status, count]
+      properties:
+        status:
+          $ref: "#/components/schemas/EventStatus"
+        count:
+          type: integer
+    RegistrationInput:
+      type: object
+      required: [eventId, participantName, participantEmail, ticketsCount]
+      properties:
+        eventId:
+          type: string
+        userId:
+          type: string
+        participantName:
+          type: string
+        participantEmail:
+          type: string
+          format: email
+        ticketsCount:
+          type: integer
+          minimum: 1
+          maximum: 10
+        status:
+          $ref: "#/components/schemas/RegistrationStatus"
+        ticketCode:
+          type: string
+          nullable: true
+    RegistrationPatch:
+      type: object
+      properties:
+        eventId:
+          type: string
+        participantName:
+          type: string
+        participantEmail:
+          type: string
+          format: email
+        ticketsCount:
+          type: integer
+          minimum: 1
+          maximum: 10
+        status:
+          $ref: "#/components/schemas/RegistrationStatus"
+        ticketCode:
+          type: string
+          nullable: true
+    Registration:
+      type: object
+      required: [id, eventId, participantName, participantEmail, ticketsCount, status]
+      properties:
+        id:
+          type: string
+        eventId:
+          oneOf:
+            - type: string
+            - type: object
+        participantName:
+          type: string
+        participantEmail:
+          type: string
+        ticketsCount:
+          type: integer
+        status:
+          $ref: "#/components/schemas/RegistrationStatus"
+        ticketCode:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    Meta:
+      type: object
+      required: [total, page, limit, totalPages]
+      properties:
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        totalPages:
+          type: integer
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [message]
+          properties:
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
