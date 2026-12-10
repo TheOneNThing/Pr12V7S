@@ -1,9 +1,0 @@
-{
-  "name": "json-persistence-events",
-  "version": "1.0.0",
-  "type": "module",
-  "scripts": {
-    "demo": "node src/demo.js",
-    "race": "node experiments/race.js"
-  }
-}
